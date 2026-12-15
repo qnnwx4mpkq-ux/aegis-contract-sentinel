@@ -67,6 +67,9 @@ aegis diff old.json new.json --format json --output aegis-report.json
 
 # markdown, nice for PR comments
 aegis diff old.json new.json --format markdown
+
+# SARIF 2.1.0 for code-scanning / GitHub Advanced Security
+aegis diff old.json new.json --format sarif --output aegis.sarif
 ```
 
 Example output for the bundled specs:
@@ -113,7 +116,7 @@ python -m aegis diff examples/baseline.json examples/candidate.json
 
 - [ ] Additional checkers: header/query parameter constraints, `minLength`/`maxLength`, `format`
 - [ ] Config file to ignore selected changes with justification
-- [ ] SARIF reporter for GitHub code-scanning integration
+- [x] SARIF reporter for GitHub code-scanning integration
 - [ ] OpenAPI 2.0 (Swagger) support
 
 ## License
