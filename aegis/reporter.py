@@ -70,8 +70,61 @@ def render_markdown(report: DiffReport) -> str:
     return "\n".join(lines)
 
 
+def render_sarif(report: DiffReport) -> str:
+    """Render a SARIF 2.1.0 document for GitHub code-scanning integration.
+
+    Each breaking change becomes a result with a rule id equal to the change
+    code, so findings show up inline in pull-request code scanning.
+    """
+    rules: dict[str, dict[str, object]] = {}
+    results = []
+    for change in report.sorted_changes():
+        rules.setdefault(
+            change.code,
+            {
+                "id": change.code,
+                "shortDescription": {"text": change.code.replace("_", " ").title()},
+                "defaultConfiguration": {"level": "error" if change.is_breaking else "note"},
+            },
+        )
+        results.append(
+            {
+                "ruleId": change.code,
+                "level": "error" if change.is_breaking else "note",
+                "message": {"text": change.message},
+                "locations": [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": "openapi.yaml"},
+                            "region": {"startLine": 1},
+                        }
+                    }
+                ],
+                "properties": {"location": change.location, "detail": change.detail},
+            }
+        )
+    payload = {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "Aegis",
+                        "version": "0.1.0",
+                        "rules": list(rules.values()),
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+    return json.dumps(payload, indent=2, ensure_ascii=False)
+
+
 RENDERERS = {
     "text": render_text,
     "json": render_json,
     "markdown": render_markdown,
+    "sarif": render_sarif,
 }
